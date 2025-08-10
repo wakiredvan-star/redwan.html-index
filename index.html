@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>لعبة ماريو المغامرة</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #000;
+      direction: rtl;
+      user-select: none;
+      overflow: hidden;
+    }
+    body {
+      background-image: url('https://cdn.leonardo.ai/users/c56c6f4c-e35e-4232-a803-9b78c831c379/generations/514f2a5a-751a-47a2-816e-3cb15b4d83f8/segments/1:4:1/Lucid_Origin_a_vibrant_platformer_game_background_with_a_disti_0.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+    #game-wrap {
+      width: 100%;
+      height: 100vh;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    canvas {
+      background: rgba(0,0,0,0.02);
+      display: block;
+      image-rendering: pixelated;
+    }
+    .ui {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      background: rgba(255,255,255,0.85);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      z-index: 40;
+      color: #000;
+    }
+    .ui small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+    }
+    .coin-count {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .coin-icon {
+      width: 16px;
+      height: 16px;
+      background: gold;
+      border-radius: 50%;
+      display: inline-block;
+      border: 2px solid #daa520;
+    }
+    .touch-controls {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 12px;
+      z-index: 50;
+    }
+    .touch-right {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 50;
+    }
+    .pad {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      user-select: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #000;
+    }
+    .pad.small {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      font-size: 18px;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      pointer-events: none;
+      background: rgba(0,0,0,0.7);
+      color: white;
+    }
+    .overlay .panel {
+      pointer-events: auto;
+      background: rgba(0,0,0,0.85);
+      padding: 22px 26px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 90vw;
+    }
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 14px;
+      background: #2ECC71;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.red {
+      background: #e74c3c;
+    }
+    /* شاشات البداية والنهاية */
+    #storyScreen, #startScreen, #winScreen {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      font-size: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+    #storyScreen h1, #startScreen h1, #winScreen h1 {
+      margin-bottom: 24px;
+      font-size: 36px;
+      font-weight: 900;
+      color: #2ECC71;
+      text-shadow: 0 0 8px #2ECC71;
+    }
+    #storyScreen p, #winScreen p {
+      max-width: 500px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    #startScreen label {
+      margin: 10px 0 4px;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    #startScreen select {
+      font-size: 16px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+    }
+    #startScreen button, #storyScreen button, #winScreen button {
+      margin-top: 24px;
+      padding: 12px 28px;
+      font-size: 20px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: none;
+      background-color: #2ECC71;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    #startScreen button:hover, #storyScreen button:hover, #winScreen button:hover {
+      background-color: #27ae60;
+    }
+    /* رسائل الصعوبة والوقت */
+    .hard-msg, .time-msg {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      background: rgba(0,0,0,0.5);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      z-index: 45;
+      user-select: none;
+    }
+    .time-msg {
+      top: 50px;
+    }
+    @media (min-width:900px){
+      .touch-controls, .touch-right {
+        opacity: 0.85;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة القصة -->
+  <div id="storyScreen">
+    <h1>مغامرة ماريو الجريئة</h1>
+    <p>
+      في عالم السحرة والأسرار، يبحث ماريو عن الكنز المفقود في القلعة المسحورة.
+      لكن احذر! هناك من يطاردك في الظلام. اجمع النقود لتقوي نفسك ووصل للباب السحري قبل فوات الأوان!
+    </p>
+    <button id="toStartScreenBtn">ابدأ المغامرة</button>
+  </div>
+
+  <!-- شاشة البداية -->
+  <div id="startScreen" style="display:none;">
+    <h1>اختر مستوى التحدي</h1>
+    <label for="difficultySelect">مستوى الصعوبة:</label>
+    <select id="difficultySelect">
+      <option value="easy">سهل (1:20 دقيقة)</option>
+      <option value="medium" selected>متوسط (1:00 دقيقة)</option>
+      <option value="hard">صعب (40 ثانية)</option>
+    </select>
+    <button id="startBtn">ابدأ اللعب</button>
+  </div>
+
+  <!-- شاشة الفوز -->
+  <div id="winScreen" style="display:none;">
+    <h1>تهانينا! لقد فزت!</h1>
+    <p id="winMessage">لقد نجحت في الهروب من المطارد وجمعت الكنز! مهاراتك رائعة!</p>
+    <div style="margin: 15px 0;">
+      <p>المسافة: <span id="winDistance">0</span> م</p>
+      <p>النقود: <span id="winCoins">0</span></p>
+      <p>الوقت المتبقي: <span id="winTime">0</span> ثانية</p>
+    </div>
+    <button id="playAgainBtn">العب مرة أخرى</button>
+  </div>
+
+  <!-- منطقة اللعبة -->
+  <div id="game-wrap">
+    <canvas id="game" width="900" height="500"></canvas>
+    <div class="ui">
+      <div>المسافة: <span id="dist">0</span> م</div>
+      <div class="coin-count">النقود: <span id="coins">0</span> <span class="coin-icon"></span></div>
+      <small id="difficultyLabel">الصعوبة: متوسط</small>
+    </div>
+    <div class="hard-msg" id="hardMsg" style="display:none;">تحذير: هناك من يطاردك!</div>
+    <div class="time-msg" id="timeMsg">الوقت المتبقي: <span id="timeLeft">60</span> ثانية</div>
+
+    <!-- عناصر التحكم -->
+    <div class="touch-controls">
+      <div class="pad" id="left">◀</div>
+      <div class="pad" id="right">▶</div>
+    </div>
+    <div class="touch-right">
+      <div class="pad small" id="jump">▲</div>
+    </div>
+
+    <!-- شاشة Game Over -->
+    <div class="overlay" id="gameOver">
+      <div class="panel">
+        <div style="font-size:20px;font-weight:900">انتهت اللعبة</div>
+        <div style="margin-top:8px">المسافة: <span id="finalDist">0</span> م</div>
+        <div>النقود: <span id="finalCoins">0</span></div>
+        <a class="btn" id="restart">إعادة المحاولة</a>
+        <a class="btn red" id="backToMenu" style="margin-left: 10px;">القائمة الرئيسية</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // العناصر الرئيسية
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width, H = canvas.height;
+
+    // شاشات اللعبة
+    const storyScreen = document.getElementById('storyScreen');
+    const startScreen = document.getElementById('startScreen');
+    const gameWrap = document.getElementById('game-wrap');
+    const winScreen = document.getElementById('winScreen');
+
+    // عناصر التحكم
+    const startBtn = document.getElementById('startBtn');
+    const toStartBtn = document.getElementById('toStartScreenBtn');
+    const difficultySelect = document.getElementById('difficultySelect');
+    const difficultyLabel = document.getElementById('difficultyLabel');
+    const hardMsg = document.getElementById('hardMsg');
+    const timeMsg = document.getElementById('timeMsg');
+    const timeLeftElement = document.getElementById('timeLeft');
+
+    // عناصر الواجهة
+    const uiDist = document.getElementById('dist');
+    const coinsElement = document.getElementById('coins');
+    const gameOverPanel = document.getElementById('gameOver');
+    const finalDist = document.getElementById('finalDist');
+    const finalCoins = document.getElementById('finalCoins');
+    const restartBtn = document.getElementById('restart');
+    const backToMenuBtn = document.getElementById('backToMenu');
+    const winDistanceElement = document.getElementById('winDistance');
+    const winCoinsElement = document.getElementById('winCoins');
+    const winTimeElement = document.getElementById('winTime');
+    const winMessageElement = document.getElementById('winMessage');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    // الصور
+    const playerImg = new Image();
+    playerImg.src = 'https://cdn.leonardo.ai/users/55c6736c-aa2e-4623-95be-ec6c5b54d2f2/generations/2de515cb-e080-4097-88c0-0554a827c9ab/segments/4:4:1/Lucid_Origin_a_vibrant_platformer_game_character_with_a_rounde_3.jpg';
+
+    const chaserImg = new Image();
+    chaserImg.src = 'https://cdn-icons-png.flaticon.com/512/616/616408.png';
+
+    const coinImg = new Image();
+    coinImg.src = 'https://cdn-icons-png.flaticon.com/512/3132/3132693.png';
+
+    const doorImg = new Image();
+    doorImg.src = 'https://cdn-icons-png.flaticon.com/512/46/46697.png';
+
+    // إعدادات الحركة المحسنة
+    const PLAYER_SETTINGS = {
+      speed: 5,           // زيادة سرعة المشي
+      jumpPower: 16,      // زيادة قوة القفز
+      gravity: 0.7,       // تقليل الجاذبية لجعل القفز أسهل
+      acceleration: 0.3,  // تسارع الحركة
+      deceleration: 0.8,  // تباطؤ الحركة
+      airControl: 0.4     // تحكم في الهواء
+    };
+
+    // متغيرات اللعبة
+    let speedMultiplier = 1.0; 
+    let distance = 0;
+    let coinsCollected = 0;
+    let gameTime = 0;
+    let timeLimit = 60;
+    let gameTimer;
+    let doorSpawned = false;
+    let doorX = 0;
+
+    // شخصية اللاعب
+    let player = {
+      x: 120, y: 300, w: 48, h: 48,
+      vx: 0, vy: 0,
+      onGround: false, alive: true
+    };
+
+    // الشخصية الملاحقة (للمستوى الصعب)
+    let chaser = {
+      x: -100, y: 300, w: 48, h: 48,
+      speed: 2, active: false
+    };
+
+    // عناصر العالم
+    let platforms = [];
+    let birds = [];
+    let coins = [];
+    let keys = {};
+    let worldCursor = 0;
+    let baseScroll = 2.6;
+    let currentDifficulty = 'medium';
+
+    // إعدادات الصعوبة
+    const difficulties = {
+      easy: {
+        platformGapMin: 40,
+        platformGapMax: 90,
+        platformWidthMin: 110,
+        platformWidthMax: 160,
+        birdChance: 0.1,
+        baseScroll: 1.8,
+        maxBirds: 3,
+        speedMultiplierStart: 0.5,
+        hardMsgVisible: false,
+        chaserActive: false,
+        timeLimit: 80, // 1:20 دقيقة
+        winMessages: [
+          "رائع! لقد هربت بسهولة!",
+          "كنزك في أمان!",
+          "مهاراتك ممتازة!"
+        ]
+      },
+      medium: {
+        platformGapMin: 60,
+        platformGapMax: 160,
+        platformWidthMin: 80,
+        platformWidthMax: 140,
+        birdChance: 0.3,
+        baseScroll: 2.6,
+        maxBirds: 5,
+        speedMultiplierStart: 0.9,
+        hardMsgVisible: false,
+        chaserActive: false,
+        timeLimit: 60, // 1:00 دقيقة
+        winMessages: [
+          "أحسنت! لقد نجحت في التحدي!",
+          "لقد وجدت الباب السري!",
+          "مغامرة ناجحة!"
+        ]
+      },
+      hard: {
+        platformGapMin: 90,
+        platformGapMax: 200,
+        platformWidthMin: 40,
+        platformWidthMax: 100,
+        birdChance: 0.6,
+        baseScroll: 3.3,
+        maxBirds: 6,
+        speedMultiplierStart: 1.2,
+        hardMsgVisible: true,
+        chaserActive: true,
+        timeLimit: 40, // 40 ثانية
+        winMessages: [
+          "مذهل! لقد هربت من المطارد!",
+          "أنت بطل حقيقي!",
+          "لقد تفوقت على التحدي الأصعب!"
+        ]
+      }
+    };
+
+    // ضبط حجم Canvas ليتناسب مع الشاشة
+    function fitCanvas(){
+      const ratio = W / H;
+      let winW = window.innerWidth;
+      let winH = window.innerHeight;
+      let newW = winW;
+      let newH = Math.round(newW / ratio);
+      if(newH > winH){ newH = winH; newW = Math.round(newH * ratio); }
+      canvas.style.width = newW + 'px';
+      canvas.style.height = newH + 'px';
+    }
+    fitCanvas();
+    window.addEventListener('resize', fitCanvas);
+
+    // تهيئة العالم
+    function initWorld(){
+      platforms = [];
+      birds = [];
+      coins = [];
+      worldCursor = -50;
+      platforms.push({x:-200,y:420,w:800,h:80}); // منصة البداية
+      worldCursor = 600;
+      for(let i=0;i<6;i++){ generateChunk(); }
+      
+      // إعادة تعيين اللاعب
+      player.x = 120;
+      player.y = 300;
+      player.vx = player.vy = 0;
+      player.alive = true;
+      player.onGround = false;
+      
+      // إعادة تعيين المطارد
+      chaser.x = -100;
+      chaser.active = difficulties[currentDifficulty].chaserActive;
+      
+      // إعادة تعيين الوقت
+      timeLimit = difficulties[currentDifficulty].timeLimit;
+      timeLeftElement.textContent = timeLimit;
+      gameTime = 0;
+      clearInterval(gameTimer);
+      startTimer();
+      
+      // إعادة تعيين الباب
+      doorSpawned = false;
+      
+      // إعادة تعيين النقود والمسافة
+      coinsCollected = 0;
+      distance = 0;
+      uiDist.textContent = '0';
+      coinsElement.textContent = '0';
+      
+      // عرض رسائل الصعوبة
+      hardMsg.style.display = difficulties[currentDifficulty].hardMsgVisible ? 'block' : 'none';
+      difficultyLabel.textContent = "الصعوبة: " + (
+        currentDifficulty === 'easy' ? 'سهل' : 
+        currentDifficulty === 'medium' ? 'متوسط' : 'صعب'
+      );
+    }
+
+    // إنشاء أجزاء العالم
+    function generateChunk(){
+      const settings = difficulties[currentDifficulty];
+      const chunkSize = 1 + Math.floor(Math.random()*3);
+      
+      for(let i=0; i<chunkSize; i++){
+        const w = Math.max(settings.platformWidthMin, 
+          Math.floor(settings.platformWidthMin + Math.random()*(settings.platformWidthMax-settings.platformWidthMin)));
+        
+        const gap = settings.platformGapMin + Math.random()*(settings.platformGapMax - settings.platformGapMin);
+        const yJitter = (Math.random()*120) - 40;
+        const x = worldCursor + gap;
+        const y = 340 + yJitter - Math.min(120, Math.floor(worldCursor/1500));
+        
+        platforms.push({
+          x: x, 
+          y: Math.max(180, Math.min(420, y)), 
+          w: w, 
+          h: 18
+        });
+
+        // إضافة عملات عشوائية
+        if(Math.random() < 0.4) {
+          coins.push({
+            x: x + Math.random() * (w - 20),
+            y: y - 30,
+            w: 20,
+            h: 20,
+            collected: false
+          });
+        }
+
+        worldCursor = x + w;
+
+        // إضافة طيور عشوائية
+        if(Math.random() < settings.birdChance){
+          spawnBird(x + w/2);
+        }
+      }
+    }
+
+    // إنشاء طائر
+    function spawnBird(baseX){
+      const settings = difficulties[currentDifficulty];
+      if(birds.length >= settings.maxBirds) return;
+      
+      const bx = baseX + 300 + Math.random()*300;
+      const by = 150 + Math.random()*160 - Math.min(80, worldCursor/2000);
+      const speed = 2 + Math.random()*3 + Math.min(3, worldCursor/2000);
+      const amp = 20 + Math.random()*50;
+      
+      birds.push({
+        x: bx, 
+        y: by, 
+        w: 40, 
+        h: 28, 
+        vx: speed, 
+        amplitude: amp, 
+        phase: Math.random()*Math.PI*2
+      });
+    }
+
+    // إنشاء باب الفوز
+    function spawnDoor(){
+      doorX = worldCursor + 500 + Math.random() * 300;
+      doorSpawned = true;
+    }
+
+    // بدء المؤقت
+    function startTimer(){
+      gameTimer = setInterval(() => {
+        gameTime++;
+        const remaining = timeLimit - gameTime;
+        timeLeftElement.textContent = remaining;
+        
+        // عند انتهاء الوقت
+        if(remaining <= 0) {
+          player.alive = false;
+          onGameOver();
+        }
+        
+        // إنشاء باب الفوز عند بقاء 10% من الوقت
+        if(!doorSpawned && remaining <= timeLimit * 0.1) {
+          spawnDoor();
+        }
+      }, 1000);
+    }
+
+    // تحسين حركة اللاعب
+    function updatePlayerMovement() {
+      // الحركة على الأرض
+      if (player.onGround) {
+        if (keys.left) {
+          player.vx = Math.max(-PLAYER_SETTINGS.speed, player.vx - PLAYER_SETTINGS.acceleration);
+        } 
+        else if (keys.right) {
+          player.vx = Math.min(PLAYER_SETTINGS.speed, player.vx + PLAYER_SETTINGS.acceleration);
+        } 
+        else {
+          // تباطؤ تدريجي عند التوقف
+          player.vx *= PLAYER_SETTINGS.deceleration;
+          if (Math.abs(player.vx) < 0.1) player.vx = 0;
+        }
+      } 
+      // الحركة في الهواء (تحكم أقل)
+      else {
+        if (keys.left) {
+          player.vx = Math.max(-PLAYER_SETTINGS.speed, player.vx - PLAYER_SETTINGS.acceleration * PLAYER_SETTINGS.airControl);
+        } 
+        else if (keys.right) {
+          player.vx = Math.min(PLAYER_SETTINGS.speed, player.vx + PLAYER_SETTINGS.acceleration * PLAYER_SETTINGS.airControl);
+        }
+      }
+
+      // تحسين القفز
+      if (keys.jump && player.onGround) {
+        player.vy = -PLAYER_SETTINGS.jumpPower;
+        player.onGround = false;
+        keys.jump = false; // لمنع القفز المتكرر
+      }
+    }
+
+    // تحديث اللعبة
+    function update(){
+      if(!player.alive) return;
+
+      const settings = difficulties[currentDifficulty];
+      speedMultiplier += 0.0007;
+      const scroll = settings.baseScroll * (1 + speedMultiplier*0.6);
+
+      // تحسين حركة اللاعب
+      updatePlayerMovement();
+
+      // تطبيق الجاذبية
+      player.vy += PLAYER_SETTINGS.gravity;
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // تحريك العالم
+      for(const p of platforms) p.x -= scroll;
+      for(const b of birds) b.x -= scroll;
+      for(const c of coins) if(!c.collected) c.x -= scroll;
+      if(doorSpawned) doorX -= scroll;
+      worldCursor -= scroll;
+
+      // تحريك الطيور
+      for(const b of birds){
+        b.phase += 0.06 * (1 + speedMultiplier*0.4);
+        b.y += Math.sin(b.phase) * 0.8;
+        b.x -= b.vx * (0.6 + speedMultiplier*0.4);
+      }
+
+      // تحريك المطارد (للمستوى الصعب)
+      if(chaser.active){
+        chaser.x += chaser.speed * (1 + speedMultiplier*0.3);
+        chaser.y = player.y; // يتبع اللاعب عمودياً
+        
+        // اكتشاف التصادم مع المطارد
+        if(isColliding(player, chaser)){
+          player.alive = false;
+          onGameOver();
+        }
+      }
+
+      // إزالة العناصر خارج الشاشة
+      platforms = platforms.filter(p => p.x + p.w > -300);
+      birds = birds.filter(b => b.x + b.w > -200 && b.x < worldCursor + 1200);
+      coins = coins.filter(c => (c.x + c.w > -200 && !c.collected));
+
+      // إنشاء أجزاء جديدة عند الحاجة
+      if(worldCursor < W + 800){ generateChunk(); }
+
+      // اكتشاف التصادم مع المنصات
+      player.onGround = false;
+      for(const p of platforms){
+        if(isColliding(player, p, 0, 25)){
+          if(player.vy >= 0){ 
+            player.y = p.y - player.h; 
+            player.vy = 0; 
+            player.onGround = true; 
+          }
+        }
+      }
+
+      // اكتشاف التصادم مع الطيور
+      for(const b of birds){
+        if(isColliding(player, b)){
+          player.alive = false;
+          onGameOver();
+        }
+      }
+
+      // جمع العملات
+      for(const c of coins){
+        if(!c.collected && isColliding(player, c)){
+          c.collected = true;
+          coinsCollected++;
+          coinsElement.textContent = coinsCollected;
+        }
+      }
+
+      // اكتشاف الوصول للباب
+      if(doorSpawned && isColliding(player, {x: doorX, y: 350, w: 40, h: 70})){
+        onWin();
+        return;
+      }
+
+      // منع اللاعب من الخروج من الشاشة
+      if(player.x < 60) player.x = 60;
+      if(player.x > W - player.w - 60) player.x = W - player.w - 60;
+      if(player.y > H + 200){ player.alive = false; onGameOver(); }
+
+      // تحديث المسافة
+      distance += Math.round(scroll * 0.6);
+      uiDist.textContent = Math.floor(distance);
+    }
+
+    // اكتشاف التصادم
+    function isColliding(obj1, obj2, offsetX=0, offsetY=0){
+      return obj1.x + obj1.w > obj2.x + offsetX && 
+             obj1.x < obj2.x + obj2.w + offsetX && 
+             obj1.y + obj1.h > obj2.y + offsetY && 
+             obj1.y < obj2.y + obj2.h + offsetY;
+    }
+
+    // رسم اللعبة
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+
+      // رسم الخلفية
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0, H-80, W, 80);
+
+      // رسم المنصات
+      ctx.fillStyle = '#c76d2a';
+      for(const p of platforms){
+        roundRect(ctx, p.x, p.y, p.w, p.h, 6, true, false);
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)'; 
+        ctx.lineWidth = 2; 
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      }
+
+      // رسم العملات
+      for(const c of coins){
+        if(!c.collected){
+          if(coinImg.complete){
+            ctx.drawImage(coinImg, c.x, c.y, c.w, c.h);
+          } else {
+            ctx.fillStyle = 'gold';
+            ctx.beginPath();
+            ctx.arc(c.x + c.w/2, c.y + c.h/2, c.w/2, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // رسم الطيور
+      for(const b of birds){
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); 
+        ctx.ellipse(0, 0, b.w/2, b.h/2, 0, 0, Math.PI*2); 
+        ctx.fill();
+        ctx.beginPath(); 
+        ctx.moveTo(-5,0); 
+        ctx.quadraticCurveTo(-18, -12, -30, -6); 
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // رسم المطارد
+      if(chaser.active){
+        if(chaserImg.complete){
+          ctx.drawImage(chaserImg, chaser.x, chaser.y, chaser.w, chaser.h);
+        } else {
+          ctx.fillStyle = 'red';
+          ctx.fillRect(chaser.x, chaser.y, chaser.w, chaser.h);
+        }
+      }
+
+      // رسم باب الفوز
+      if(doorSpawned){
+        if(doorImg.complete){
+          ctx.drawImage(doorImg, doorX, 350, 40, 70);
+        } else {
+          ctx.fillStyle = '#8B4513';
+          ctx.fillRect(doorX, 350, 40, 70);
+          ctx.fillStyle = '#daa520';
+          ctx.fillRect(doorX + 15, 380, 10, 10);
+        }
+      }
+
+      // رسم اللاعب
+      if(playerImg.complete){
+        ctx.drawImage(playerImg, player.x, player.y, player.w, player.h);
+      } else {
+        ctx.fillStyle = '#ff3b30'; 
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+      }
+    }
+
+    // نهاية اللعبة
+    function onGameOver(){
+      clearInterval(gameTimer);
+      finalDist.textContent = Math.floor(distance);
+      finalCoins.textContent = coinsCollected;
+      gameOverPanel.style.display = 'flex';
+    }
+
+    // الفوز باللعبة
+    function onWin(){
+      clearInterval(gameTimer);
+      const remainingTime = timeLimit - gameTime;
+      const settings = difficulties[currentDifficulty];
+      
+      winDistanceElement.textContent = Math.floor(distance);
+      winCoinsElement.textContent = coinsCollected;
+      winTimeElement.textContent = remainingTime;
+      
+      // اختيار رسالة فوز عشوائية
+      const randomMsg = settings.winMessages[
+        Math.floor(Math.random() * settings.winMessages.length)
+      ];
+      winMessageElement.textContent = randomMsg;
+      
+      gameWrap.style.display = 'none';
+      winScreen.style.display = 'flex';
+    }
+
+    // إعادة تشغيل اللعبة
+    function restart(){
+      gameOverPanel.style.display = 'none';
+      speedMultiplier = difficulties[currentDifficulty].speedMultiplierStart;
+      initWorld();
+      requestAnimationFrame(loop);
+    }
+
+    // التحكم باللوحة المفاتيح
+    window.addEventListener('keydown', e=>{
+      if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if(e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW'){
+        if(player.onGround){ 
+          player.vy = -PLAYER_SETTINGS.jumpPower; 
+          player.onGround = false; 
+        }
+      }
+    });
+    
+    window.addEventListener('keyup', e=>{
+      if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    // التحكم باللمس
+    function setupTouch(id, key){
+      const el = document.getElementById(id);
+      
+      el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if(key === 'jump'){
+          if(player.onGround){ 
+            player.vy = -PLAYER_SETTINGS.jumpPower; 
+            player.onGround = false; 
+          }
+        } else {
+          keys[key] = true;
+        }
+      }, {passive: false});
+
+      el.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        if(key !== 'jump') keys[key] = false;
+      }, {passive: false});
+
+      // للحواسيب
+      el.addEventListener('mousedown', () => {
+        if(key === 'jump'){
+          if(player.onGround){ 
+            player.vy = -PLAYER_SETTINGS.jumpPower; 
+            player.onGround = false; 
+          }
+        } else {
+          keys[key] = true;
+        }
+      });
+
+      el.addEventListener('mouseup', () => {
+        if(key !== 'jump') keys[key] = false;
+      });
+
+      el.addEventListener('mouseleave', () => {
+        if(key !== 'jump') keys[key] = false;
+      });
+    }
+    
+    setupTouch('left','left');
+    setupTouch('right','right');
+    setupTouch('jump','jump');
+
+    // أحداث الأزرار
+    restartBtn.addEventListener('click', restart);
+    
+    backToMenuBtn.addEventListener('click', ()=>{
+      gameOverPanel.style.display = 'none';
+      gameWrap.style.display = 'none';
+      startScreen.style.display = 'flex';
+    });
+    
+    playAgainBtn.addEventListener('click', ()=>{
+      winScreen.style.display = 'none';
+      gameWrap.style.display = 'flex';
+      restart();
+    });
+    
+    toStartBtn.addEventListener('click', ()=>{
+      storyScreen.style.display = 'none';
+      startScreen.style.display = 'flex';
+    });
+    
+    startBtn.addEventListener('click', ()=>{
+      currentDifficulty = difficultySelect.value;
+      startScreen.style.display = 'none';
+      gameWrap.style.display = 'flex';
+      restart();
+    });
+
+    // دالة مساعدة لرسم مستطيل بزوايا دائرية
+    function roundRect(ctx, x, y, w, h, r, fill, stroke){
+      if (typeof stroke === 'undefined') stroke = true;
+      if (typeof r === 'undefined') r = 5;
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+      if(fill) ctx.fill();
+      if(stroke) ctx.stroke();
+    }
+
+    // حلقة اللعبة الرئيسية
+    let last = performance.now();
+    function loop(now){
+      if(!player.alive) return;
+      const dt = now - last; 
+      last = now;
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // بدء اللعبة بشاشة القصة
+    storyScreen.style.display = 'flex';
+  </script>
+</body>
+</html>
